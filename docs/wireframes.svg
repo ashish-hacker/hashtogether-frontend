@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="910" viewBox="0 0 1200 910" role="img" aria-labelledby="title desc">
+  <title id="title">HashTogether Week 1-2 wireframes</title>
+  <desc id="desc">Sign-in screen, sequential problem list, and two-panel solving workspace. Later-week features are excluded.</desc>
+  <style>
+    text { font-family: Arial, sans-serif; fill: #18354b; font-size: 15px; }
+    .heading { font-size: 23px; font-weight: bold; }
+    .label { font-size: 17px; font-weight: bold; }
+    .muted { fill: #526a7c; font-size: 13px; }
+    .white { fill: white; }
+    .panel { fill: white; stroke: #b6c7d3; rx: 10; }
+    .input { fill: #f4f7f9; stroke: #b6c7d3; rx: 5; }
+    .button { fill: #087f73; rx: 5; }
+  </style>
+  <rect width="1200" height="910" fill="#f4f7f9"/>
+  <text x="35" y="40" class="heading">HashTogether / Week 1-2 wireframes</text>
+  <text x="35" y="64" class="muted">Segmented tasks, explicit feedback, and minimal competing controls. Desktop panels stack on mobile.</text>
+  <text x="35" y="105" class="label">1. Sign in / Create account</text>
+  <rect x="35" y="125" width="530" height="285" class="panel"/>
+  <rect x="35" y="125" width="530" height="40" fill="#102a43"/>
+  <text x="50" y="151" class="white">HashTogether.</text>
+  <text x="55" y="205" class="label">Build an approach.</text>
+  <text x="55" y="228" class="label">Then make it work.</text>
+  <text x="55" y="265" class="muted">Understand - Implement - Test</text>
+  <text x="55" y="293" class="muted">Python familiarity required</text>
+  <text x="55" y="320" class="muted">Solo practice / self-paced</text>
+  <text x="330" y="198">Email</text>
+  <rect x="330" y="210" width="210" height="33" class="input"/>
+  <text x="330" y="269">Password</text>
+  <rect x="330" y="280" width="210" height="33" class="input"/>
+  <rect x="330" y="330" width="210" height="34" class="button"/>
+  <text x="400" y="352" class="white">Sign in</text>
+  <text x="346" y="388" class="muted">Switch to Create account</text>
+  <text x="625" y="105" class="label">2. Problem sequence</text>
+  <rect x="625" y="125" width="540" height="285" class="panel"/>
+  <rect x="625" y="125" width="540" height="40" fill="#102a43"/>
+  <text x="645" y="151" class="white">HashTogether.                              Account / Sign out</text>
+  <text x="645" y="196" class="label">Learn the hash-map pattern.</text>
+  <rect x="645" y="215" width="500" height="38" class="input"/>
+  <text x="660" y="240">1. Duplicate Detection</text>
+  <text x="1080" y="240" class="muted">Open</text>
+  <rect x="645" y="265" width="500" height="38" class="input"/>
+  <text x="660" y="290">2. Two Sum</text>
+  <text x="1080" y="290" class="muted">Open</text>
+  <text x="660" y="335" class="muted">3. First Unique Character / Week 3</text>
+  <text x="660" y="370" class="muted">4. Inventory Reconciliation / Week 4, hint-free transfer</text>
+  <text x="35" y="460" class="label">3. Solving workspace</text>
+  <rect x="35" y="480" width="1130" height="380" class="panel"/>
+  <rect x="35" y="480" width="1130" height="40" fill="#102a43"/>
+  <text x="55" y="505" class="white">HashTogether.                                                           Solo / Python                              Account / Sign out</text>
+  <text x="55" y="552" class="muted">Back to problems (confirm unsaved code)</text>
+  <rect x="55" y="570" width="405" height="270" class="input"/>
+  <text x="75" y="600" class="label">Understand: problem and objective</text>
+  <text x="75" y="635">Statement</text>
+  <text x="75" y="667">Input / output contract</text>
+  <text x="75" y="699">Constraints</text>
+  <text x="75" y="731">Sample input - expected output</text>
+  <text x="75" y="774" class="muted">No reference solution or hidden test content</text>
+  <text x="75" y="801" class="muted">Hint UI and plan fields reserved for Week 3</text>
+  <rect x="480" y="570" width="665" height="160" class="input"/>
+  <text x="500" y="600" class="label">Implement: Monaco Python editor</text>
+  <text x="500" y="633" class="muted">def solve(...):</text>
+  <text x="520" y="660" class="muted"># learner code</text>
+  <text x="500" y="699" class="muted">Starter JSON stdin/stdout wrapper</text>
+  <rect x="480" y="740" width="130" height="32" class="button"/>
+  <text x="497" y="761" class="white">Run samples</text>
+  <rect x="625" y="740" width="100" height="32" class="button"/>
+  <text x="649" y="761" class="white">Submit</text>
+  <text x="750" y="761" class="muted">Reset code / test counts</text>
+  <text x="500" y="801" class="label">Feedback: queued - running - pass/fail/error</text>
+  <text x="500" y="826" class="muted">Expand sample diagnostics. Hidden inputs remain withheld.</text>
+  <text x="35" y="893" class="muted">No shared editor, chat, whiteboard, LLM hints, or reflection UI in the Week 1-2 deliverable.</text>
+</svg>
