@@ -5,7 +5,7 @@ export default function Results({ attempt }) {
   return (
     <div aria-live="polite" aria-atomic="false">
       <p className={`result-summary ${attempt.status === 'passed' ? 'success' : ''}`}>
-        {pending ? `${attempt.status === 'queued' ? 'Queued' : 'Running'} on Judge0...` :
+        {pending ? `${attempt.status === 'queued' ? 'Queued' : 'Running'} on JDoodle...` :
           attempt.status === 'error' ? 'Execution could not be completed' :
             `${passed} / ${attempt.results.length} tests passed`}
         <span className="badge">{attempt.mode === 'samples' ? 'Sample run' : 'Submission'}</span>
@@ -23,10 +23,12 @@ export default function Results({ attempt }) {
             <div className="test-details">
               <p>Input</p><pre>{result.stdin}</pre>
               <p>Expected output</p><pre>{result.expected}</pre>
-              <p>Your output</p><pre>{result.stdout || '(no output)'}</pre>
-              {result.compileOutput && <><p>Compiler feedback</p><pre>{result.compileOutput}</pre></>}
-              {result.stderr && <><p>Runtime feedback</p><pre>{result.stderr}</pre></>}
-              {result.message && <pre>{result.message}</pre>}
+              {result.diagnosticsAvailable ? <>
+                <p>Your output</p><pre>{result.stdout || '(no output)'}</pre>
+                {result.compileOutput && <><p>Compiler feedback</p><pre>{result.compileOutput}</pre></>}
+                {result.stderr && <><p>Runtime feedback</p><pre>{result.stderr}</pre></>}
+                {result.message && <pre>{result.message}</pre>}
+              </> : <p className="muted">Run samples for output and error details. Full-suite diagnostics are withheld to protect hidden test data.</p>}
             </div>
           ) : <p className="muted">Hidden input and output are withheld. Use the sample tests to inspect error details.</p>}
           {result.time != null && <p className="muted">Execution time: {result.time}s{result.memory != null ? ` / Memory: ${result.memory} KB` : ''}</p>}

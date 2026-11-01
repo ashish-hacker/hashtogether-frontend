@@ -12,7 +12,7 @@ bundled Monaco with Python support.
 
 Sign in or create an account, choose one of two authored problems, inspect
 examples, write Python, run samples, and submit against hidden tests. Feedback
-comes from the backend's hosted Judge0 runner, not simulated browser execution.
+comes from the backend's hosted JDoodle runner, not simulated browser execution.
 Status checks can resume after a network failure without starting another attempt.
 
 The fixed four-problem sequence is Duplicate Detection, Two Sum, First Unique
@@ -20,7 +20,7 @@ Character, and Inventory Reconciliation. Only the first two are available in
 Weeks 1-2; later problems are clearly marked. No hints, reflections, group rooms,
 LLM integration, or whiteboard are presented as implemented.
 
-**Live milestone status:** deployment, real sign-in, and Judge0 execution require
+**Live milestone status:** deployment, real sign-in, and JDoodle execution require
 external service setup. A successful local build or fixture test is not a live
 end-to-end result.
 
@@ -49,7 +49,7 @@ setup error, not a demo login. Restart Vite after changing `.env`.
 
 Find SDK config under Firebase > Project settings > General > Your apps > Web app.
 Firebase Web app identifiers are public configuration; **Admin private keys and
-Judge0 API keys must never enter this repo or any `VITE_*` variable**.
+JDoodle Client ID/Client Secret must never enter this repo or any `VITE_*` variable**.
 Vite embeds `VITE_*` values in browser assets.
 
 Enable Firebase Authentication > Email/Password. Add localhost and your deployed
@@ -65,13 +65,22 @@ backend's restrictive rules before attempting code execution.
   Learners replace `solve`, not the I/O wrapper.
 - Feedback: separate Run samples and Submit buttons, visible pending state,
   readable errors, per-test pass/fail, and sample stdout/runtime diagnostics.
-  Hidden input/output is intentionally withheld.
+  Hidden input/output is intentionally withheld. Full submissions withhold all
+  raw diagnostics, including visible sample output, because cases share one
+  remote process. Use Run samples to inspect output and error details.
+
+Each Run samples or Submit executes a complete suite in **one JDoodle credit**.
+The official Free API plan allows **20 executions per day across this project**.
+Exhausted credits produce an explicit error; there is no paid fallback or
+automatic execution retry. Client polling reads our API's stored results and does
+not consume JDoodle credits. Only the backend needs the direct JDoodle credentials;
+the third-party RapidAPI JDoodle gateway is not used.
 
 Code is not retained when leaving a workspace or reloading. Returning to the
 problem list and resetting code require confirmation. Completed attempts are
 persisted by the backend; a history/progress UI is outside Weeks 1-2.
 Execution disables editing until results arrive. Sign-out/unmount cancels browser
-polling but does not cancel already submitted Judge0 work.
+polling but does not cancel already submitted JDoodle work.
 
 Monaco and its worker are built locally and loaded lazily on opening the editor.
 No editor CDN or hosted font dependency is used. Layout stacks on smaller screens.

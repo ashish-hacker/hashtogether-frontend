@@ -24,7 +24,7 @@ const problem = {
 };
 const result = {
   id: 'saved', status: 'passed', mode: 'samples', error: null,
-  results: [{ name: 'Duplicate', visible: true, passed: true, status: 'Accepted', stdin: '[1,1]', expected: 'true', stdout: 'true' }],
+  results: [{ name: 'Duplicate', visible: true, diagnosticsAvailable: true, passed: true, status: 'Accepted', stdin: '[1,1]', expected: 'true', stdout: 'true' }],
 };
 
 it('runs edited Python against samples and displays actual returned feedback', async () => {

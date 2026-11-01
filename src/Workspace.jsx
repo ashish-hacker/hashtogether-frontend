@@ -84,7 +84,8 @@ export default function Workspace({ problem, api, onBack }) {
               <h2>Implement</h2>
               <span className="muted">Python 3 / stdin &amp; stdout</span>
             </div>
-            <p className="muted">Write your solution in <code>solve</code>. The starter handles JSON input and output. Code runs only on hosted Judge0.</p>
+            <p className="muted">Write your solution in <code>solve</code>. The starter handles JSON input and output. Code runs only on hosted JDoodle.</p>
+            <p className="muted">Each Run samples or Submit uses one execution credit. JDoodle Free allows 20 credits per day across this project.</p>
             <EditorBoundary>
               <Suspense fallback={<p role="status">Loading Python editor...</p>}>
                 <CodeEditor
