@@ -10,10 +10,23 @@ bundled Monaco with Python support.
 
 ## Implemented experience
 
-Sign in or create an account, choose one of two authored problems, inspect
-examples, write Python, run samples, and submit against hidden tests. Feedback
+Sign in or create an account to enter a practice hub with **Try solo**, **Create a
+room**, and **Join a room** cards. Solo practice opens learning-path categories;
+currently **Hash maps & sets** is the only category. Choose one of two authored
+problems, inspect examples, write Python, run samples, and submit against hidden tests. Feedback
 comes from the backend's hosted JDoodle runner, not simulated browser execution.
 Status checks can resume after a network failure without starting another attempt.
+
+Room cards open **setup previews only**: private/invite-only or public room
+creation, invite-link/code joining, and a public-directory placeholder. Inputs
+are not saved, create/join submission is disabled, and no room API is called.
+Actual group membership, rooms, chat, and invites remain future work.
+
+The header offers light/dark themes on both sign-in and authenticated screens.
+The initial theme follows the browser's system preference unless a saved choice
+exists. Choices persist in local browser storage; if storage is blocked, the
+switch remains usable and displays a notification. Monaco follows the selected
+theme without resetting code. Dialogs, forms, cards, and feedback are also themed.
 
 The fixed four-problem sequence is Duplicate Detection, Two Sum, First Unique
 Character, and Inventory Reconciliation. Only the first two are available in
@@ -111,7 +124,9 @@ npm run build
 
 CI runs the same commands. Tests cover Firebase form calls/errors, authenticated
 API token refresh and failures, runner polling/cancellation, sample/submit mode,
-actual returned feedback, and status resumption without duplicate execution.
+actual returned feedback, status resumption without duplicate execution, hub/path
+navigation, private/public/invite previews, theme persistence, and preservation
+of editor code during theme changes.
 Firebase and Monaco are replaced with test fixtures only within test files.
 
 For live acceptance, verify account creation and sign-in, both problems, sample

@@ -5,9 +5,9 @@ import { useEffect } from 'react';
 import Workspace from './Workspace.jsx';
 
 vi.mock('./CodeEditor.jsx', () => ({
-  default: function MockCodeEditor({ value, onChange, onMount, options }) {
+  default: function MockCodeEditor({ value, onChange, onMount, options, theme }) {
     useEffect(() => { onMount(); }, [onMount]);
-    return <textarea aria-label="Python solution editor" value={value} readOnly={options.readOnly} onChange={(event) => onChange(event.target.value)} />;
+    return <textarea aria-label="Python solution editor" data-editor-theme={theme} value={value} readOnly={options.readOnly} onChange={(event) => onChange(event.target.value)} />;
   },
 }));
 vi.mock('./runner.js', async (importOriginal) => {
@@ -64,4 +64,17 @@ it('resumes status checks after a polling error without resubmitting code', asyn
   await screen.findByText('1 / 1 tests passed');
   expect(api.startAttempt).toHaveBeenCalledTimes(1);
   await waitFor(() => expect(screen.getByRole('button', { name: 'Run samples' })).toBeEnabled());
+});
+
+it('updates the editor theme without losing the current solution', async () => {
+  const user = userEvent.setup();
+  const api = {};
+  const onBack = vi.fn();
+  const { rerender } = render(<Workspace problem={problem} api={api} onBack={onBack} theme="light" />);
+  const editor = await screen.findByLabelText('Python solution editor');
+  await user.clear(editor);
+  await user.type(editor, 'print(True)');
+  rerender(<Workspace problem={problem} api={api} onBack={onBack} theme="dark" />);
+  expect(editor).toHaveAttribute('data-editor-theme', 'vs-dark');
+  expect(editor).toHaveValue('print(True)');
 });

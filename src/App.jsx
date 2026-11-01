@@ -1,11 +1,13 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import AuthScreen from './AuthScreen.jsx';
 import Workspace from './Workspace.jsx';
+import Home, { LearningPaths } from './Home.jsx';
 import { createApiClient } from './api.js';
 import { authErrorMessage } from './auth-errors.js';
+import { loadTheme, saveTheme } from './theme.js';
 
-function Course({ api }) {
+function Course({ api, onBack, theme }) {
   const [course, setCourse] = useState(null);
   const [problem, setProblem] = useState(null);
   const [error, setError] = useState('');
@@ -32,13 +34,14 @@ function Course({ api }) {
     }
   }
 
-  if (problem) return <Workspace key={problem.id} problem={problem} api={api} onBack={() => setProblem(null)} />;
+  if (problem) return <Workspace key={problem.id} problem={problem} api={api} theme={theme} onBack={() => setProblem(null)} />;
   return (
     <main className="course">
-      <p className="eyebrow">Your learning sequence</p>
-      <h1>Learn the hash-map pattern.</h1>
+      <button className="text-button" onClick={onBack}>Back to learning paths</button>
+      <p className="eyebrow">Learning paths / Solo practice</p>
+      <h1>Hash maps &amp; sets</h1>
       <p className="lead">Start with a warm-up, then build toward transfer. Work at your own pace.</p>
-      <p className="muted">Python is the prototype language. Hints, plan/reflection fields, and group rooms are scheduled for Weeks 3-4.</p>
+      <p className="muted">Practice membership checks, complement lookups, and frequency counting in Python.</p>
       {error && <div className="error" role="alert">{error} <button onClick={() => { setError(''); setReload(reload + 1); }}>Retry loading</button></div>}
       {!course && !error && <p role="status">Loading problems...</p>}
       <div className="problem-list">
@@ -47,7 +50,7 @@ function Course({ api }) {
             <span className="step-number">{item.order}</span>
             <div><h2>{item.title}</h2><p>{item.objective}</p></div>
             <button className={item.available ? 'primary' : ''} disabled={!item.available || loading} onClick={() => select(item.id)}>
-              {item.available ? 'Open problem' : `Week ${item.order === 3 ? '3' : '4'}`}
+              {item.available ? 'Open problem' : 'Coming soon'}
             </button>
           </article>
         ))}
@@ -57,9 +60,33 @@ function Course({ api }) {
   );
 }
 
+function LearnerHub({ api, theme }) {
+  const [view, setView] = useState('home');
+  const heading = useRef(null);
+  useEffect(() => {
+    if (view !== 'home') heading.current?.focus();
+  }, [view]);
+
+  if (view === 'course') return <Course api={api} theme={theme} onBack={() => setView('paths')} />;
+  if (view === 'paths') return (
+    <main className="home">
+      <button className="text-button" onClick={() => setView('home')}>Back to home</button>
+      <p className="eyebrow">Solo practice</p>
+      <h1 ref={heading} tabIndex={-1}>Choose a learning path.</h1>
+      <p className="lead">Pick a pattern to practice, then work through its problem sequence at your own pace.</p>
+      <LearningPaths onSelect={() => setView('course')} />
+    </main>
+  );
+  return <Home onSolo={() => setView('paths')} onSelectPath={() => setView('course')} />;
+}
+
 export default function App({ auth, apiUrl }) {
   const [session, setSession] = useState({ ready: false, user: null });
   const [error, setError] = useState('');
+  const [themeState, setThemeState] = useState(loadTheme);
+  useEffect(() => {
+    document.documentElement.dataset.theme = themeState.theme;
+  }, [themeState.theme]);
   useEffect(() => onAuthStateChanged(auth, (user) => setSession({ ready: true, user }), (failure) => {
     setError(authErrorMessage(failure));
     setSession({ ready: true, user: null });
@@ -79,11 +106,20 @@ export default function App({ auth, apiUrl }) {
     <>
       <header className="site-header">
         <span className="brand">HashTogether<span className="brand-dot">.</span></span>
-        {session.user && <div className="account"><span>{session.user.email}</span><button onClick={logout}>Sign out</button></div>}
+        <div className="header-controls">
+          <button className="theme-toggle" aria-label={`Switch to ${themeState.theme === 'light' ? 'dark' : 'light'} theme`} aria-pressed={themeState.theme === 'dark'} onClick={() => setThemeState(saveTheme(themeState.theme === 'light' ? 'dark' : 'light'))}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+              {themeState.theme === 'light' ? <path d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z" /> : <><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" /></>}
+            </svg>
+            {themeState.theme === 'light' ? 'Dark mode' : 'Light mode'}
+          </button>
+          {session.user && <div className="account"><span>{session.user.email}</span><button onClick={logout}>Sign out</button></div>}
+        </div>
       </header>
       {error && <p className="error global-error" role="alert">{error}</p>}
+      {themeState.error && <p className="error global-error" role="alert">{themeState.error}</p>}
       {!session.ready ? <main><p role="status">Checking your session...</p></main> :
-        session.user ? <Course key={session.user.uid} api={api} /> : <AuthScreen auth={auth} />}
+        session.user ? <LearnerHub key={session.user.uid} api={api} theme={themeState.theme} /> : <AuthScreen auth={auth} />}
       <footer>HashTogether / CS6460 learning prototype / Python, hash maps, and thoughtful practice</footer>
     </>
   );

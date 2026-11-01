@@ -17,7 +17,7 @@ class EditorBoundary extends Component {
   }
 }
 
-export default function Workspace({ problem, api, onBack }) {
+export default function Workspace({ problem, api, onBack, theme = 'light' }) {
   const [source, setSource] = useState(problem.starterCode);
   const [attempt, setAttempt] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -91,6 +91,7 @@ export default function Workspace({ problem, api, onBack }) {
                 <CodeEditor
                   height="390px"
                   language="python"
+                  theme={theme === 'dark' ? 'vs-dark' : 'vs'}
                   value={source}
                   onMount={() => setEditorReady(true)}
                   onChange={(value) => setSource(value ?? '')}
