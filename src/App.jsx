@@ -79,7 +79,6 @@ export default function App({ auth, apiUrl }) {
     <>
       <header className="site-header">
         <span className="brand">HashTogether<span className="brand-dot">.</span></span>
-        <span className="badge">Week 1-2 prototype</span>
         {session.user && <div className="account"><span>{session.user.email}</span><button onClick={logout}>Sign out</button></div>}
       </header>
       {error && <p className="error global-error" role="alert">{error}</p>}
