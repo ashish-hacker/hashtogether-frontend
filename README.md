@@ -29,7 +29,7 @@ end-to-end result.
 Requires Node.js 22+ and npm. Start the separately configured backend on port 3001.
 
 ```powershell
-Set-Location Q:\Personal\hashtogether-frontend
+Set-Location Q:\Personal\HashTogether\hashtogether-frontend
 npm ci
 Copy-Item .env.example .env
 # Fill Firebase Web app values from the console; do not overwrite an existing .env.
