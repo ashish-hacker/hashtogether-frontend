@@ -10,27 +10,64 @@ function ModeIcon({ kind }) {
   );
 }
 
-function RoomDialog({ kind, onClose }) {
+function RoomDialog({ kind, api, onClose, onOpenRoom, initialInvite }) {
   const dialog = useRef(null);
   const [visibility, setVisibility] = useState('private');
   const [joinMode, setJoinMode] = useState('invite');
+  const [name, setName] = useState('');
+  const [alias, setAlias] = useState('');
+  const [invite, setInvite] = useState(initialInvite ?? '');
+  const [problemId, setProblemId] = useState('duplicate-detection');
+  const [course, setCourse] = useState(null);
+  const [rooms, setRooms] = useState(null);
+  const [selectedRoom, setSelectedRoom] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [reload, setReload] = useState(0);
   const creating = kind === 'create';
 
   useEffect(() => {
     if (!dialog.current.open) dialog.current.showModal();
   }, []);
+  useEffect(() => {
+    if (!creating && joinMode !== 'public') return;
+    const controller = new AbortController();
+    const task = creating ? api.listProblems(controller.signal) : api.listRooms(controller.signal);
+    task.then((data) => { if (!controller.signal.aborted) { if (creating) setCourse(data); else setRooms(data.rooms); } })
+      .catch((failure) => { if (!controller.signal.aborted) setError(failure.message); });
+    return () => controller.abort();
+  }, [api, creating, joinMode, reload]);
+  async function submit(event) {
+    event.preventDefault();
+    setBusy(true); setError('');
+    try {
+      let code = invite.trim();
+      if (!creating && joinMode === 'invite' && code.includes('://')) {
+        code = new URL(code).searchParams.get('invite');
+        if (!code) throw new Error('This link does not contain an invitation code.');
+      }
+      const result = creating ? await api.createRoom({ name, alias, visibility, problemId }) :
+        await api.joinRoom(joinMode === 'invite' ? { alias, invite: code } : { alias, roomId: selectedRoom });
+      onOpenRoom(creating ? { id: result.room.id, invite: result.invite } : { id: result.id });
+    } catch (failure) { setError(failure.message); setBusy(false); }
+  }
 
   return (
-    <dialog ref={dialog} className="room-dialog" aria-labelledby="room-dialog-title" aria-describedby="room-preview-note" onClose={onClose}>
+    <dialog ref={dialog} className="room-dialog" aria-labelledby="room-dialog-title" onClose={onClose} onCancel={(event) => { if (busy) event.preventDefault(); }}>
       <div className="panel-heading">
         <h2 id="room-dialog-title">{creating ? 'Create a coding room' : 'Join a coding room'}</h2>
-        <button className="dialog-close" aria-label="Close room setup" onClick={() => dialog.current.close()}>Close</button>
+        <button className="dialog-close" disabled={busy} aria-label="Close room setup" onClick={() => dialog.current.close()}>Close</button>
       </div>
-      <p id="room-preview-note" className="preview-note"><strong>Setup preview</strong> — Group rooms, invites, and chat are coming soon. Nothing entered here is saved, and no room will be created or joined.</p>
+      <p className="muted">Rooms support up to three signed-in learners, persistent approach chat, and individual coding workspaces.</p>
+      {error && <p className="error" role="alert">{error} <button type="button" onClick={() => { setError(''); setReload((value) => value + 1); }}>Retry loading</button></p>}
+      <form onSubmit={submit}>
+        <fieldset disabled={busy}>
+          <label htmlFor="room-alias">Your display name in this room</label>
+          <input id="room-alias" required maxLength={40} value={alias} onChange={(event) => setAlias(event.target.value)} />
       {creating ? (
         <>
           <label htmlFor="room-name">Room name</label>
-          <input id="room-name" placeholder="e.g. Hash map study group" maxLength={60} />
+          <input id="room-name" required placeholder="e.g. Hash map study group" maxLength={60} value={name} onChange={(event) => setName(event.target.value)} />
           <fieldset className="room-options">
             <legend>Who can join?</legend>
             <label className="room-choice">
@@ -42,7 +79,11 @@ function RoomDialog({ kind, onClose }) {
               <span><strong>Public room</strong><small>Let other learners discover and join your room.</small></span>
             </label>
           </fieldset>
-          <p className="muted">{visibility === 'private' ? 'Private rooms will not appear in the public room list.' : 'Public rooms will appear in the discoverable room list.'} Rooms are planned for up to 3 learners.</p>
+          <p className="muted">{visibility === 'private' ? 'Private rooms do not appear in the public room list.' : 'Public rooms appear in the discoverable room list.'}</p>
+          <label htmlFor="room-problem">Starting problem</label>
+          <select id="room-problem" value={problemId} onChange={(event) => setProblemId(event.target.value)}>
+            {course?.problems.map((problem) => <option key={problem.id} value={problem.id}>{problem.title}</option>)}
+          </select>
           <div className="room-topic"><span className="badge">Learning path</span> Hash maps &amp; sets <span className="muted">/ Python</span></div>
         </>
       ) : (
@@ -60,14 +101,20 @@ function RoomDialog({ kind, onClose }) {
           </fieldset>
           {joinMode === 'invite' ? <>
             <label htmlFor="room-invite">Invite link or room code</label>
-            <input id="room-invite" placeholder="Paste an invite link or enter a code" />
-          </> : <div className="public-room-empty"><ModeIcon kind="create" /><h3>No public room directory yet</h3><p className="muted">Available rooms will appear here once group learning is enabled.</p></div>}
+            <input id="room-invite" required maxLength={1000} value={invite} onChange={(event) => setInvite(event.target.value)} placeholder="Paste an invite link or enter a code" />
+          </> : <div className="public-room-list">
+            {!rooms && !error && <p role="status">Loading public rooms...</p>}
+            {rooms?.length === 0 && <p>No public rooms yet. Create one to start a group.</p>}
+            {rooms?.map((room) => <label className="room-choice" key={room.id}><input type="radio" name="public-room" required value={room.id} checked={selectedRoom === room.id} disabled={room.members.length >= 3} onChange={() => setSelectedRoom(room.id)} /><span>{room.name}<small>{room.members.length}/3 learners {room.members.length >= 3 && '(full)'}</small></span></label>)}
+          </div>}
         </>
       )}
       <div className="dialog-actions">
-        <button onClick={() => dialog.current.close()}>Back to home</button>
-        <button className="primary" disabled>{creating ? 'Create room' : 'Join room'} — coming soon</button>
+        <button type="button" onClick={() => dialog.current.close()}>Back to home</button>
+        <button type="submit" className="primary" disabled={busy || !alias.trim() || (creating ? !name.trim() || !course : joinMode === 'invite' ? !invite.trim() : !selectedRoom)}>{busy ? 'Opening room...' : creating ? 'Create room' : 'Join room'}</button>
       </div>
+        </fieldset>
+      </form>
     </dialog>
   );
 }
@@ -93,8 +140,18 @@ export function LearningPaths({ onSelect }) {
   );
 }
 
-export default function Home({ onSolo, onSelectPath }) {
-  const [roomDialog, setRoomDialog] = useState(null);
+export default function Home({ api, onSolo, onSelectPath, onOpenRoom }) {
+  const initialInvite = new URLSearchParams(window.location.search).get('invite');
+  const [roomDialog, setRoomDialog] = useState(initialInvite ? 'join' : null);
+  const [rooms, setRooms] = useState(null);
+  const [error, setError] = useState('');
+  const [reload, setReload] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    api.listMyRooms(controller.signal).then((data) => { if (!controller.signal.aborted) setRooms(data.rooms); })
+      .catch((failure) => { if (!controller.signal.aborted) setError(failure.message); });
+    return () => controller.abort();
+  }, [api, reload]);
   return (
     <main className="home">
       <section className="home-intro">
@@ -110,20 +167,27 @@ export default function Home({ onSolo, onSelectPath }) {
           <button className="primary" onClick={onSolo}>Try solo <span aria-hidden="true">→</span></button>
         </article>
         <article className="card mode-card">
-          <div className="mode-card-heading"><span className="mode-icon"><ModeIcon kind="create" /></span><span className="badge neutral-badge">Coming soon</span></div>
+          <div className="mode-card-heading"><span className="mode-icon"><ModeIcon kind="create" /></span><span className="badge">Up to 3 learners</span></div>
           <h2>Bring your people.</h2>
           <p>Plan a private, invite-only study room or a public room where other learners can join.</p>
           <button onClick={() => setRoomDialog('create')}>Create a room <span aria-hidden="true">+</span></button>
         </article>
         <article className="card mode-card">
-          <div className="mode-card-heading"><span className="mode-icon"><ModeIcon kind="join" /></span><span className="badge neutral-badge">Coming soon</span></div>
+          <div className="mode-card-heading"><span className="mode-icon"><ModeIcon kind="join" /></span><span className="badge">Chat &amp; invites</span></div>
           <h2>Find your study group.</h2>
           <p>Use a room invite or discover a public group practicing the same problem-solving patterns.</p>
           <button onClick={() => setRoomDialog('join')}>Join a room <span aria-hidden="true">→</span></button>
         </article>
       </section>
+      <section aria-label="Your rooms" className="your-rooms">
+        <div className="panel-heading"><h2>Your rooms</h2><button onClick={() => { setError(''); setReload((value) => value + 1); }}>Refresh rooms</button></div>
+        {error && <p className="error" role="alert">{error}</p>}
+        {!rooms && !error && <p role="status">Loading your rooms...</p>}
+        {rooms?.length === 0 && <p className="muted">Create or join a room to begin.</p>}
+        {rooms?.map((room) => <article className="card problem-card" key={room.id}><div><h3>{room.name}</h3><p>{room.visibility} / {room.members.length} learners</p></div><button onClick={() => onOpenRoom({ id: room.id })}>Resume room</button></article>)}
+      </section>
       <LearningPaths onSelect={onSelectPath} />
-      {roomDialog && <RoomDialog kind={roomDialog} onClose={() => setRoomDialog(null)} />}
+      {roomDialog && <RoomDialog kind={roomDialog} api={api} initialInvite={initialInvite} onOpenRoom={onOpenRoom} onClose={() => setRoomDialog(null)} />}
     </main>
   );
 }

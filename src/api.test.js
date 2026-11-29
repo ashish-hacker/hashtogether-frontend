@@ -30,4 +30,19 @@ describe('authenticated API client', () => {
     const offline = createApiClient('https://api.example', user, vi.fn().mockRejectedValue(new Error('offline')));
     await expect(offline.listProblems()).rejects.toMatchObject({ code: 'NETWORK_ERROR' });
   });
+
+  it('binds study learning and execution to the session without changing ordinary practice calls', async () => {
+    const user = { getIdToken: vi.fn().mockResolvedValue('token') };
+    const fetcher = vi.fn().mockResolvedValue({ status: 200, ok: true, json: async () => ({}) });
+    const api = createApiClient('https://api.example', user, fetcher);
+    const study = api.forStudy('session-id');
+    await study.savePlan('first-unique-character', { restatement: 'Task', plan: 'Count' });
+    expect(fetcher.mock.lastCall[0]).toBe('https://api.example/api/study/learning/session-id/first-unique-character/plan');
+    await study.startAttempt({ problemId: 'first-unique-character', source: 'print(0)', mode: 'submit' });
+    expect(JSON.parse(fetcher.mock.lastCall[1].body).studySessionId).toBe('session-id');
+    await api.startAttempt({ problemId: 'duplicate-detection', source: 'print(False)', mode: 'samples' });
+    expect(JSON.parse(fetcher.mock.lastCall[1].body)).not.toHaveProperty('studySessionId');
+    await api.exportStudy(true);
+    expect(fetcher.mock.lastCall[0]).toBe('https://api.example/api/study/research/export');
+  });
 });

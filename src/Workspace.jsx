@@ -1,6 +1,8 @@
 import { Component, lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { pollAttempt } from './runner.js';
 import Results from './Results.jsx';
+import LearningPanel from './LearningPanel.jsx';
+import AiFeedback from './AiFeedback.jsx';
 
 const CodeEditor = lazy(() => import('./CodeEditor.jsx'));
 
@@ -17,17 +19,21 @@ class EditorBoundary extends Component {
   }
 }
 
-export default function Workspace({ problem, api, onBack, theme = 'light' }) {
+export default function Workspace({ problem, api, onBack, theme = 'light', roomName, studyCondition, onAttempt, initialAttempt = null }) {
   const [source, setSource] = useState(problem.starterCode);
-  const [attempt, setAttempt] = useState(null);
+  const [attempt, setAttempt] = useState(initialAttempt);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [editorReady, setEditorReady] = useState(false);
+  const [learning, setLearning] = useState(null);
   const controller = useRef(null);
   const pending = attempt && ['queued', 'running'].includes(attempt.status);
   const tooLong = source.length > 20000;
+  const supportEnabled = studyCondition !== 'plain';
+  const planReady = !supportEnabled || (learning?.plan && learning?.restatement);
 
   useEffect(() => () => controller.current?.abort(), []);
+  useEffect(() => { if (attempt) onAttempt?.(attempt); }, [attempt, onAttempt]);
 
   async function execute(mode, resume = false) {
     if (controller.current) return;
@@ -55,7 +61,7 @@ export default function Workspace({ problem, api, onBack, theme = 'light' }) {
     <main>
       <div className="workspace-heading">
         <button className="text-button" onClick={back} disabled={busy || pending}>Back to problems</button>
-        <span className="badge">Solo / Python 3</span>
+        <span className="badge">{roomName ? `Group: ${roomName}` : 'Solo'} / Python 3</span>
       </div>
       <div className="workspace-grid">
         <section className="card problem-panel">
@@ -79,12 +85,16 @@ export default function Workspace({ problem, api, onBack, theme = 'light' }) {
           ))}
         </section>
         <div className="coding-panel">
+          {supportEnabled ? <LearningPanel problem={problem} api={api} attempt={attempt} onSaved={setLearning} /> :
+            <section className="card"><h2>{studyCondition === 'transfer' ? 'Hint-free transfer' : 'Plain-editor task'}</h2><p>No planning prompts, authored hints or reflection support in this condition. Work independently; external assistance is not monitored and must be reported in the task survey.</p></section>}
+          <AiFeedback api={api} problem={problem} learning={learning} source={source} studyCondition={studyCondition} />
           <section className="card editor-card">
             <div className="panel-heading">
               <h2>Implement</h2>
               <span className="muted">Python 3 / stdin &amp; stdout</span>
             </div>
             <p className="muted">Write your solution in <code>solve</code>. The starter handles JSON input and output. Code runs only on hosted JDoodle.</p>
+            {roomName && <p className="muted">Your code, hints, plans and submissions remain private. Discuss approaches in chat; this room does not share an editor.</p>}
             <p className="muted">Each Run samples or Submit uses one execution credit. JDoodle Free allows 20 credits per day across this project.</p>
             <EditorBoundary>
               <Suspense fallback={<p role="status">Loading Python editor...</p>}>
@@ -102,15 +112,15 @@ export default function Workspace({ problem, api, onBack, theme = 'light' }) {
                     scrollBeyondLastLine: false,
                     automaticLayout: true,
                     tabSize: 4,
-                    readOnly: busy || !!pending,
+                    readOnly: busy || !!pending || !planReady,
                     ariaLabel: 'Python solution editor',
                   }}
                 />
               </Suspense>
             </EditorBoundary>
             <div className="editor-actions">
-              <button onClick={() => execute('samples')} disabled={!editorReady || busy || pending || !source.trim() || tooLong}>Run samples</button>
-              <button className="primary" onClick={() => execute('submit')} disabled={!editorReady || busy || pending || !source.trim() || tooLong}>Submit</button>
+              <button onClick={() => execute('samples')} disabled={!planReady || !editorReady || busy || pending || !source.trim() || tooLong}>Run samples</button>
+              <button className="primary" onClick={() => execute('submit')} disabled={!planReady || !editorReady || busy || pending || !source.trim() || tooLong}>Submit</button>
               <button className="text-button" disabled={busy || pending} onClick={() => { if (window.confirm('Replace your code with the starter?')) setSource(problem.starterCode); }}>Reset code</button>
               <span className="muted">{problem.samples.length} samples / {problem.hiddenTestCount} hidden tests</span>
             </div>

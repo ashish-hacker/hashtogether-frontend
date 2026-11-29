@@ -6,6 +6,9 @@ import Home, { LearningPaths } from './Home.jsx';
 import { createApiClient } from './api.js';
 import { authErrorMessage } from './auth-errors.js';
 import { loadTheme, saveTheme } from './theme.js';
+import Room from './Room.jsx';
+import Study from './Study.jsx';
+import AiProvider from './AiProvider.jsx';
 
 function Course({ api, onBack, theme }) {
   const [course, setCourse] = useState(null);
@@ -60,13 +63,16 @@ function Course({ api, onBack, theme }) {
   );
 }
 
-function LearnerHub({ api, theme }) {
+function LearnerHub({ api, theme, uid }) {
   const [view, setView] = useState('home');
+  const [room, setRoom] = useState(null);
   const heading = useRef(null);
   useEffect(() => {
     if (view !== 'home') heading.current?.focus();
   }, [view]);
 
+  if (room) return <Room api={api} uid={uid} roomId={room.id} initialInvite={room.invite} theme={theme} onExit={() => setRoom(null)} />;
+  if (view === 'study') return <Study api={api} theme={theme} onBack={() => setView('home')} />;
   if (view === 'course') return <Course api={api} theme={theme} onBack={() => setView('paths')} />;
   if (view === 'paths') return (
     <main className="home">
@@ -77,7 +83,12 @@ function LearnerHub({ api, theme }) {
       <LearningPaths onSelect={() => setView('course')} />
     </main>
   );
-  return <Home onSolo={() => setView('paths')} onSelectPath={() => setView('course')} />;
+  return <><main className="study-entry"><button onClick={() => setView('study')}>Study / pilot &amp; researcher tools</button></main><Home api={api} onSolo={() => setView('paths')} onSelectPath={() => setView('course')} onOpenRoom={(selected) => {
+    const url = new URL(window.location.href);
+    url.searchParams.delete('invite');
+    window.history.replaceState(null, '', url);
+    setRoom(selected);
+  }} /></>;
 }
 
 export default function App({ auth, apiUrl }) {
@@ -119,7 +130,7 @@ export default function App({ auth, apiUrl }) {
       {error && <p className="error global-error" role="alert">{error}</p>}
       {themeState.error && <p className="error global-error" role="alert">{themeState.error}</p>}
       {!session.ready ? <main><p role="status">Checking your session...</p></main> :
-        session.user ? <LearnerHub key={session.user.uid} api={api} theme={themeState.theme} /> : <AuthScreen auth={auth} />}
+        session.user ? <AiProvider key={session.user.uid} api={api}><LearnerHub api={api} theme={themeState.theme} uid={session.user.uid} /></AiProvider> : <AuthScreen auth={auth} />}
       <footer>HashTogether / CS6460 learning prototype / Python, hash maps, and thoughtful practice</footer>
     </>
   );

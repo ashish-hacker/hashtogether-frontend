@@ -12,11 +12,21 @@ beforeAll(() => {
   });
 });
 
+function fixture() {
+  return {
+    listMyRooms: vi.fn().mockResolvedValue({ rooms: [] }),
+    listProblems: vi.fn().mockResolvedValue({ problems: [{ id: 'duplicate-detection', title: 'Duplicate Detection' }] }),
+    listRooms: vi.fn().mockResolvedValue({ rooms: [] }),
+    createRoom: vi.fn().mockResolvedValue({ room: { id: 'new-room' }, invite: 'new-room.code' }),
+    joinRoom: vi.fn().mockResolvedValue({ id: 'joined-room' }),
+  };
+}
+
 it('offers solo practice and a single hash maps/sets learning category', async () => {
   const user = userEvent.setup();
   const onSolo = vi.fn();
   const onSelectPath = vi.fn();
-  render(<Home onSolo={onSolo} onSelectPath={onSelectPath} />);
+  render(<Home api={fixture()} onSolo={onSolo} onSelectPath={onSelectPath} />);
   await user.click(screen.getByRole('button', { name: 'Try solo' }));
   expect(onSolo).toHaveBeenCalledOnce();
   expect(screen.getByRole('heading', { name: 'Hash maps & sets' })).toBeInTheDocument();
@@ -24,28 +34,38 @@ it('offers solo practice and a single hash maps/sets learning category', async (
   expect(onSelectPath).toHaveBeenCalledOnce();
 });
 
-it('previews private/public creation without presenting room creation as functional', async () => {
+it('creates a public or private room only after the API confirms creation', async () => {
   const user = userEvent.setup();
-  render(<Home onSolo={vi.fn()} onSelectPath={vi.fn()} />);
+  const api = fixture();
+  const onOpenRoom = vi.fn();
+  render(<Home api={api} onOpenRoom={onOpenRoom} onSolo={vi.fn()} onSelectPath={vi.fn()} />);
   await user.click(screen.getByRole('button', { name: 'Create a room' }));
   expect(screen.getByRole('dialog', { name: 'Create a coding room' })).toBeInTheDocument();
   expect(screen.getByRole('radio', { name: /Private \/ invite only/ })).toBeChecked();
+  await user.type(screen.getByLabelText('Your display name in this room'), 'Ash');
   await user.type(screen.getByLabelText('Room name'), 'My study room');
   await user.click(screen.getByRole('radio', { name: /Public room/ }));
-  expect(screen.getByText(/Public rooms will appear/)).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: /Create room.*coming soon/ })).toBeDisabled();
-  expect(screen.getByText(/Nothing entered here is saved/)).toBeInTheDocument();
-  await user.click(screen.getByRole('button', { name: 'Close room setup' }));
-  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Create room' }));
+  expect(api.createRoom).toHaveBeenCalledWith({ name: 'My study room', alias: 'Ash', visibility: 'public', problemId: 'duplicate-detection' });
+  expect(onOpenRoom).toHaveBeenCalledWith({ id: 'new-room', invite: 'new-room.code' });
 });
 
-it('previews invite joining and public discovery without inventing available rooms', async () => {
+it('discovers actual public rooms and surfaces failed invite joining', async () => {
   const user = userEvent.setup();
-  render(<Home onSolo={vi.fn()} onSelectPath={vi.fn()} />);
+  const api = fixture();
+  api.joinRoom.mockRejectedValue(new Error('The room is full'));
+  const onOpenRoom = vi.fn();
+  render(<Home api={api} onOpenRoom={onOpenRoom} onSolo={vi.fn()} onSelectPath={vi.fn()} />);
   await user.click(screen.getByRole('button', { name: 'Join a room' }));
   expect(screen.getByLabelText('Invite link or room code')).toBeInTheDocument();
   await user.click(screen.getByRole('radio', { name: /Find a public room/ }));
   expect(screen.queryByLabelText('Invite link or room code')).not.toBeInTheDocument();
-  expect(screen.getByRole('heading', { name: 'No public room directory yet' })).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: /Join room.*coming soon/ })).toBeDisabled();
+  expect(await screen.findByText(/No public rooms yet/)).toBeInTheDocument();
+  await user.click(screen.getByRole('radio', { name: /Use an invite/ }));
+  await user.type(screen.getByLabelText('Your display name in this room'), 'Ash');
+  await user.type(screen.getByLabelText('Invite link or room code'), 'https://hashtogether.example/?invite=room.code');
+  await user.click(screen.getByRole('button', { name: 'Join room' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('The room is full');
+  expect(api.joinRoom).toHaveBeenCalledWith({ alias: 'Ash', invite: 'room.code' });
+  expect(onOpenRoom).not.toHaveBeenCalled();
 });

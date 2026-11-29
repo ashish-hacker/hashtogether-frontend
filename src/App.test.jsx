@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import App from './App.jsx';
 
 const { api } = vi.hoisted(() => ({
-  api: { listProblems: vi.fn(), getProblem: vi.fn() },
+  api: { listProblems: vi.fn(), getProblem: vi.fn(), listMyRooms: vi.fn() },
 }));
 vi.mock('firebase/auth', () => ({
   onAuthStateChanged: (_auth, next) => { next({ uid: 'learner', email: 'learner@example.com' }); return () => {}; },
@@ -18,6 +18,7 @@ vi.mock('./Workspace.jsx', () => ({
 
 beforeEach(() => {
   window.localStorage.clear();
+  api.listMyRooms.mockReset().mockResolvedValue({ rooms: [] });
   api.listProblems.mockReset().mockResolvedValue({ problems: [
     { id: 'duplicate-detection', order: 1, title: 'Duplicate Detection', objective: 'Remember values.', available: true },
   ] });
