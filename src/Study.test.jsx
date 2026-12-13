@@ -51,7 +51,8 @@ it('accepts a failed full submission, records workload and external help, and sw
   const api = fixture(session);
   render(<Study api={api} onBack={vi.fn()} />);
   await screen.findByText('Condition: plain');
-  expect(screen.getByRole('button', { name: 'Save task survey and continue' })).toBeDisabled();
+  expect(screen.queryByRole('button', { name: 'Save task survey and continue' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('spinbutton')).not.toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Simulate finished submission' }));
   for (const input of screen.getAllByRole('spinbutton')) await user.type(input, '20');
   await user.click(screen.getByLabelText(/I used external help/));
@@ -60,7 +61,31 @@ it('accepts a failed full submission, records workload and external help, and sw
   expect(api.advanceStudy).toHaveBeenCalledWith({
     stage: 0, attemptId: 'finished', workload: { mental: 20, physical: 20, temporal: 20, performance: 20, effort: 20, frustration: 20 }, externalHelp: true, notes: '',
   });
-  expect(screen.getByRole('button', { name: 'Save task survey and continue' })).toBeDisabled();
+  expect(screen.queryByRole('button', { name: 'Save task survey and continue' })).not.toBeInTheDocument();
+});
+
+it('explains cold-start loading and lets the learner retry a failed study load', async () => {
+  const user = userEvent.setup();
+  const api = fixture();
+  api.getStudy.mockRejectedValueOnce(new Error('The backend is temporarily unavailable.'));
+  render(<Study api={api} onBack={vi.fn()} />);
+  expect(screen.getByRole('status')).toHaveTextContent('up to a minute');
+  expect(screen.queryByRole('button', { name: 'Retry study loading' })).not.toBeInTheDocument();
+  expect(await screen.findByRole('alert')).toHaveTextContent('temporarily unavailable');
+  await user.click(screen.getByRole('button', { name: 'Retry study loading' }));
+  await screen.findByRole('heading', { name: 'Study information and consent' });
+  expect(api.getStudy).toHaveBeenCalledTimes(2);
+});
+
+it.each([
+  { mode: 'samples', status: 'passed' },
+  { mode: 'submit', status: 'error' },
+  { mode: 'submit', status: 'running' },
+])('keeps task workload questions hidden for $mode / $status attempts', async (currentAttempt) => {
+  render(<Study api={fixture({ ...session, currentAttempt: { id: 'existing', ...currentAttempt } })} onBack={vi.fn()} />);
+  await screen.findByText('Condition: plain');
+  expect(screen.queryByRole('heading', { name: 'Task workload survey' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('spinbutton')).not.toBeInTheDocument();
 });
 
 it('skips group presence questions for solo participants and identifies unvalidated pilot survey scores', async () => {

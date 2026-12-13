@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import App from './App.jsx';
 
 const { api } = vi.hoisted(() => ({
-  api: { listProblems: vi.fn(), getProblem: vi.fn(), listMyRooms: vi.fn() },
+  api: { listProblems: vi.fn(), getProblem: vi.fn(), listMyRooms: vi.fn(), getStudy: vi.fn() },
 }));
 vi.mock('firebase/auth', () => ({
   onAuthStateChanged: (_auth, next) => { next({ uid: 'learner', email: 'learner@example.com' }); return () => {}; },
@@ -19,6 +19,7 @@ vi.mock('./Workspace.jsx', () => ({
 beforeEach(() => {
   window.localStorage.clear();
   api.listMyRooms.mockReset().mockResolvedValue({ rooms: [] });
+  api.getStudy.mockReset().mockResolvedValue({ session: null, researcher: false, rubric: [] });
   api.listProblems.mockReset().mockResolvedValue({ problems: [
     { id: 'duplicate-detection', order: 1, title: 'Duplicate Detection', objective: 'Remember values.', available: true },
   ] });
@@ -44,6 +45,18 @@ it('navigates home to solo categories to the existing solver and back', async ()
   await user.click(screen.getByRole('button', { name: 'Back to learning paths' }));
   await user.click(screen.getByRole('button', { name: 'Back to home' }));
   expect(screen.getByRole('button', { name: 'Create a room' })).toBeInTheDocument();
+});
+
+it('provides a prominent direct study entry without enrolling or opening a practice task', async () => {
+  const user = userEvent.setup();
+  render(<App auth={{}} apiUrl="https://api.example" />);
+  expect(await screen.findByRole('region', { name: 'Start or resume the study' })).toBeInTheDocument();
+  expect(api.getStudy).not.toHaveBeenCalled();
+  await user.click(screen.getByRole('button', { name: 'Enter the study' }));
+  await screen.findByRole('heading', { name: 'Study information and consent' });
+  expect(screen.getByRole('button', { name: 'Consent and start' })).toBeDisabled();
+  expect(api.listProblems).not.toHaveBeenCalled();
+  expect(api.getProblem).not.toHaveBeenCalled();
 });
 
 it('persists a theme selection across remounts and passes it into the solver', async () => {

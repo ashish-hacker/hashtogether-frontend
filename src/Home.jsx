@@ -140,7 +140,7 @@ export function LearningPaths({ onSelect }) {
   );
 }
 
-export default function Home({ api, onSolo, onSelectPath, onOpenRoom }) {
+export default function Home({ api, onSolo, onSelectPath, onOpenRoom, onStudy }) {
   const initialInvite = new URLSearchParams(window.location.search).get('invite');
   const [roomDialog, setRoomDialog] = useState(initialInvite ? 'join' : null);
   const [rooms, setRooms] = useState(null);
@@ -158,6 +158,14 @@ export default function Home({ api, onSolo, onSelectPath, onOpenRoom }) {
         <p className="eyebrow">Your problem-solving space</p>
         <h1>A better approach starts here.</h1>
         <p className="lead">Practice on your own, or make room for a different perspective. Choose how you want to learn.</p>
+      </section>
+      <section className="card study-invitation" aria-labelledby="study-entry-title">
+        <div>
+          <p className="eyebrow">Invited to evaluate HashTogether?</p>
+          <h2 id="study-entry-title">Start or resume the study</h2>
+          <p>Enter here for study information, consent, assigned tasks and surveys. Allow approximately 60 minutes and basic Python knowledge. Participation is optional; solo practice and rooms are separate from the study.</p>
+        </div>
+        <button className="primary" onClick={onStudy}>Enter the study</button>
       </section>
       <section className="mode-grid" aria-label="Choose a practice mode">
         <article className="card mode-card solo-mode">

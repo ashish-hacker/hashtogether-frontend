@@ -46,7 +46,7 @@ function Course({ api, onBack, theme }) {
       <p className="lead">Start with a warm-up, then build toward transfer. Work at your own pace.</p>
       <p className="muted">Practice membership checks, complement lookups, and frequency counting in Python.</p>
       {error && <div className="error" role="alert">{error} <button onClick={() => { setError(''); setReload(reload + 1); }}>Retry loading</button></div>}
-      {!course && !error && <p role="status">Loading problems...</p>}
+      {!course && !error && <p role="status">Loading problems... The backend may take up to a minute to start.</p>}
       <div className="problem-list">
         {course?.problems.map((item) => (
           <article className={`card problem-card ${item.available ? '' : 'coming-soon'}`} key={item.id}>
@@ -83,12 +83,12 @@ function LearnerHub({ api, theme, uid }) {
       <LearningPaths onSelect={() => setView('course')} />
     </main>
   );
-  return <><main className="study-entry"><button onClick={() => setView('study')}>Study / pilot &amp; researcher tools</button></main><Home api={api} onSolo={() => setView('paths')} onSelectPath={() => setView('course')} onOpenRoom={(selected) => {
+  return <Home api={api} onStudy={() => setView('study')} onSolo={() => setView('paths')} onSelectPath={() => setView('course')} onOpenRoom={(selected) => {
     const url = new URL(window.location.href);
     url.searchParams.delete('invite');
     window.history.replaceState(null, '', url);
     setRoom(selected);
-  }} /></>;
+  }} />;
 }
 
 export default function App({ auth, apiUrl }) {

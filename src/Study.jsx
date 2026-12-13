@@ -134,8 +134,10 @@ export default function Study({ api, theme, onBack }) {
       <button className="text-button" disabled={busy} onClick={onBack}>Back to practice hub</button>
       <h1>HashTogether study &amp; pilot</h1>
       <p>Participation is optional. Ordinary practice remains available without study consent.</p>
+      <p className="muted">You should already be able to write basic Python loops and functions. Each task shows the next steps as you reach them; passing every test is not required to continue.</p>
       {error && <p className="error" role="alert">{error}</p>}
-      {!data && <button disabled={busy} onClick={() => { setError(''); setReload((value) => value + 1); }}>Retry study loading</button>}
+      {!data && !error && <p role="status">Loading the study... The backend may take up to a minute to start.</p>}
+      {!data && error && <button disabled={busy} onClick={() => { setError(''); setReload((value) => value + 1); }}>Retry study loading</button>}
       {data && (!session || rejoining) && <section className="card">
         <h2>Study information and consent</h2>
         {rejoining && <p>Your previous session remains withdrawn and excluded from research exports. Fresh consent starts a separate session at the baseline. Repeat participation and prior exposure will be recorded; old answers are not reused.</p>}
@@ -180,6 +182,8 @@ export default function Study({ api, theme, onBack }) {
     {session?.status === 'active' && session.problem && <>
       <Workspace key={`${session.id}-${session.stage}`} api={scopedApi} problem={session.problem} theme={theme} studyCondition={session.stages[session.stage].condition}
         initialAttempt={session.currentAttempt ?? null} onAttempt={setAttempt} onBack={onBack} />
+      {!readyAttempt && <main><p role="status">After a full submission finishes (passed or failed), the task workload survey will appear here. Run samples alone does not unlock it.</p></main>}
+      {readyAttempt &&
       <main><section className="card">
         <h2>Task workload survey</h2>
         <p>Complete a full submission first (passed or failed). For scaffolded and transfer tasks, save the reflection for that submission. Workload uses six NASA-TLX dimensions with an unweighted mean, not the weighted NASA-TLX procedure.</p>
@@ -193,6 +197,7 @@ export default function Study({ api, theme, onBack }) {
           <button className="primary" disabled={busy || !readyAttempt}>Save task survey and continue</button>
         </form>
       </section></main>
+      }
     </>}
     {session?.status === 'active' && session.stage === 4 && <main><section className="card">
       <h2>Exit survey</h2>

@@ -97,12 +97,18 @@ it('requires a saved plan, reveals only requested hints, and saves reflection af
     saveReflection: vi.fn().mockResolvedValue({ ...hinted, reflection: { attemptId: 'saved', status: 'failed' } }),
   });
   render(<Workspace problem={problem} api={api} onBack={vi.fn()} />);
-  expect(await screen.findByLabelText('Python solution editor')).toHaveAttribute('readonly');
-  expect(screen.getByRole('button', { name: 'Submit' })).toBeDisabled();
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Save plan' })).toBeDisabled());
+  expect(screen.queryByLabelText('Python solution editor')).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Submit' })).not.toBeInTheDocument();
+  expect(screen.queryByText('Optional self-review: dry-run your plan')).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /Request hint/ })).not.toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: 'Test feedback' })).not.toBeInTheDocument();
   await user.type(screen.getByLabelText(/In your own words/), savedLearning.restatement);
   await user.type(screen.getByLabelText(/Your approach or pseudocode/), savedLearning.plan);
   await user.click(screen.getByRole('button', { name: 'Save plan' }));
   await screen.findByText(/Plan saved/);
+  await screen.findByLabelText('Python solution editor');
+  expect(screen.getByText('Optional self-review: dry-run your plan').parentElement).not.toHaveAttribute('open');
   expect(screen.queryByText('Think about earlier values.')).not.toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Request hint tier 1' }));
   expect(await screen.findByText('Think about earlier values.')).toBeInTheDocument();
@@ -137,7 +143,7 @@ it('runs plain study tasks without plan or hint support, while transfer still re
   unmount();
   render(<Workspace problem={{ ...problem, hintCount: 0 }} api={api} studyCondition="transfer" onBack={vi.fn()} />);
   await screen.findByText(/Hint-free transfer:/);
-  expect(screen.getByRole('button', { name: 'Submit' })).toBeDisabled();
+  expect(screen.queryByRole('button', { name: 'Submit' })).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /Request hint/ })).not.toBeInTheDocument();
 });
 
@@ -156,6 +162,7 @@ it('saves and restores a private manual plan review without claiming correctness
   });
   const { unmount } = render(<Workspace problem={problem} api={api} onBack={vi.fn()} />);
   await screen.findByText(/Plan saved - not checked for correctness/);
+  await user.click(screen.getByText('Optional self-review: dry-run your plan'));
   expect(screen.getByRole('button', { name: 'Save self-review' })).toBeDisabled();
   for (const [index, row] of review.dryRuns.entries()) {
     await user.type(screen.getByLabelText(`Dry run ${index + 1} input`), row.input.replaceAll('[', '[['));
@@ -171,12 +178,37 @@ it('saves and restores a private manual plan review without claiming correctness
   api.getLearning.mockResolvedValue({ ...savedLearning, review });
   render(<Workspace problem={problem} api={api} onBack={vi.fn()} />);
   await screen.findByText(/Self-review saved privately/);
+  await user.click(screen.getByText('Optional self-review: dry-run your plan'));
   expect(screen.getByLabelText('Dry run 1 input')).toHaveValue('[1,2,1]');
+  const editor = await screen.findByLabelText('Python solution editor');
+  await user.clear(editor);
+  await user.type(editor, 'print(True)');
   await user.type(screen.getByLabelText(/Your approach or pseudocode/), ' Revised.');
-  expect(screen.getByLabelText('Dry run 1 input')).toHaveValue('');
+  expect(screen.queryByLabelText('Dry run 1 input')).not.toBeInTheDocument();
+  expect(screen.queryByLabelText('Python solution editor')).not.toBeInTheDocument();
   expect(screen.queryByText(/Self-review saved privately/)).not.toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Save self-review' })).toBeDisabled();
+  expect(screen.queryByRole('button', { name: 'Save self-review' })).not.toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Save plan' }));
   await screen.findByText(/Plan saved - not checked for correctness/);
   expect(api.savePlan.mock.lastCall[1]).not.toHaveProperty('review');
+  expect(await screen.findByLabelText('Python solution editor')).toHaveValue('print(True)');
+  await user.click(screen.getByText('Optional self-review: dry-run your plan'));
+  expect(screen.getByLabelText('Dry run 1 input')).toHaveValue('');
+  expect(screen.getByRole('button', { name: 'Save self-review' })).toBeDisabled();
+});
+
+it('unlocks coding after the server trims a saved plan and explains terms without giving a solution', async () => {
+  const user = userEvent.setup();
+  const api = withLearning({
+    getLearning: vi.fn().mockResolvedValue({ ...savedLearning, restatement: '', plan: '' }),
+    savePlan: vi.fn().mockResolvedValue(savedLearning),
+  });
+  render(<Workspace problem={problem} api={api} onBack={vi.fn()} />);
+  await user.click(screen.getByText('Python terms and prerequisites'));
+  expect(screen.getByText(/A position in a list or string, counting from zero/)).toBeVisible();
+  await user.type(screen.getByLabelText(/In your own words/), ` ${savedLearning.restatement} `);
+  await user.type(screen.getByLabelText(/Your approach or pseudocode/), ` ${savedLearning.plan} `);
+  await user.click(screen.getByRole('button', { name: 'Save plan' }));
+  expect(await screen.findByLabelText('Python solution editor')).not.toHaveAttribute('readonly');
+  expect(screen.getByLabelText(/Your approach or pseudocode/)).toHaveValue(savedLearning.plan);
 });

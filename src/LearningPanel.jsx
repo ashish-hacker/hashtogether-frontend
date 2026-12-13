@@ -40,6 +40,7 @@ export default function LearningPanel({ problem, api, attempt, onSaved }) {
     try {
       const updated = await operation();
       setRecord(updated);
+      setNotes({ restatement: updated.restatement, plan: updated.plan });
       onSaved(updated);
     } catch (failure) { setError(failure.message); }
     finally { setBusy(false); }
@@ -58,21 +59,27 @@ export default function LearningPanel({ problem, api, attempt, onSaved }) {
     <section className="card learning-panel" aria-label="Learning steps">
       <h2>Plan before code</h2>
       <p className="muted">Restate the task and describe an approach. Save both before using the editor or requesting a hint.</p>
+      <p className="muted">Step 1: understand and plan. After saving, the editor, optional self-review and available support will appear. Reflection follows a full submission.</p>
+      {problem.hintCount === 0 && <p className="muted">Hint-free transfer: apply the pattern in this new context without authored hints. External help is not monitored.</p>}
       {error && <p className="error" role="alert">{error}</p>}
-      {!record && !error && <p role="status">Loading your learning notes...</p>}
+      {!record && !error && <p role="status">Loading your learning notes... The backend may take up to a minute to start.</p>}
       {!record && error && <button onClick={() => { setError(''); setReload((value) => value + 1); }}>Retry learning notes</button>}
       <form onSubmit={(event) => { event.preventDefault(); save(() => api.savePlan(problem.id, notes)); }}>
         <fieldset disabled={!record || busy}>
           <label htmlFor="restatement">In your own words, what is the problem asking?</label>
           <textarea id="restatement" required maxLength={4000} value={notes.restatement} onChange={(event) => editNote('restatement', event.target.value)} />
           <label htmlFor="approach">Your approach or pseudocode (include an edge case)</label>
-          <textarea id="approach" required maxLength={4000} value={notes.plan} onChange={(event) => editNote('plan', event.target.value)} />
+          <p className="muted" id="approach-help">Pseudocode means describing your steps in plain language; it does not need valid Python syntax. An edge case is an unusual or boundary input, such as an empty list when the task allows one.</p>
+          <textarea id="approach" aria-describedby="approach-help" required maxLength={4000} value={notes.plan} onChange={(event) => editNote('plan', event.target.value)} />
           <button type="submit" disabled={!notes.restatement.trim() || !notes.plan.trim()}>Save plan</button>
         </fieldset>
       </form>
-      {planSaved && <p role="status">Plan saved - not checked for correctness. Dry-run your approach before coding.</p>}
+      {planSaved && <>
+      <p role="status">Plan saved - not checked for correctness. Dry-run your approach before coding.</p>
+      <details className="plan-review">
+      <summary>Optional self-review: dry-run your plan</summary>
       <h2>Review your plan</h2>
-      <p className="muted">Optional self-review, not automated approval. Trace your proposed algorithm by hand; examples can reveal mistakes but do not prove correctness.</p>
+      <p className="muted">A dry run means following your proposed steps by hand for one input. This is optional self-review, not automated approval; examples can reveal mistakes but do not prove correctness.</p>
       <form onSubmit={(event) => {
         event.preventDefault();
         save(async () => {
@@ -104,8 +111,9 @@ export default function LearningPanel({ problem, api, attempt, onSaved }) {
         </fieldset>
       </form>
       {planSaved && record.review && JSON.stringify(record.review) === JSON.stringify(review) && <p role="status">Self-review saved privately with this plan - correctness has not been verified.</p>}
+      </details>
+      {problem.hintCount > 0 && <>
       <h2>Choose your support</h2>
-      {problem.hintCount === 0 ? <p className="muted">Hint-free transfer: apply the pattern in this new context without authored hints. External help is not monitored.</p> : <>
         <p className="muted">Hints are opt-in and logged, not a penalty. Try explaining what you are stuck on before requesting the next tier.</p>
         {record?.revealedHints.map((hint) => <div className="hint" key={hint.tier}><h3>Tier {hint.tier}</h3><p>{hint.text}</p></div>)}
         <button disabled={!record?.plan || busy || record.revealedHints.length >= problem.hintCount || record.plan !== notes.plan || record.restatement !== notes.restatement}
@@ -129,6 +137,7 @@ export default function LearningPanel({ problem, api, attempt, onSaved }) {
           </fieldset>
         </form>
         {record?.reflection?.attemptId === attempt.id && <p className="success" role="status">Reflection saved with this submission. Your learning cycle is recorded.</p>}
+      </>}
       </>}
     </section>
   );

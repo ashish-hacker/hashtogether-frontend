@@ -42,7 +42,9 @@ Optional user-key AI coaching is separate from the authored hint tiers.
 
 ## Study and pilot tooling
 
-Open **Study / pilot & researcher tools** from the practice hub. Ordinary practice
+Use the prominent **Enter the study** card near the top of the practice hub to
+start or resume participation. Allow approximately 60 minutes; basic Python loops
+and functions are prerequisites. Ordinary practice
 does not require research consent. The versioned study flow includes informed
 consent, background/prior-exposure questions, randomly assigned practice order
 and support condition, task workload surveys, an exit survey, and private JSON
@@ -64,6 +66,33 @@ bundle, not just hints. Transfer uses Inventory Reconciliation with planning and
 reflection but no authored/AI hints. Tests and the remote runner remain available
 in every condition. Report external help; regular practice is not locked out.
 Do not claim this design isolates the effect of hints alone.
+
+### Formative-feedback interface revision
+
+The study entry, loading recovery and prompt presentation were revised after
+initial formative feedback. In supported tasks, learners initially see only the
+restatement and plan fields. Saving reveals coding and hints; optional dry runs
+and reasoning are collapsed under **Optional self-review**. Editing the plan
+locks the later steps again without clearing code. Reflection appears after a
+completed full submission, and task workload questions appear only after a
+passed/failed full submission, not after sample runs or service errors.
+
+Generic index/input/output definitions are available in every workspace,
+including plain tasks. Pseudocode, edge-case and dry-run explanations belong to
+the supported workflow. Task content, test cases, assignments, hint restrictions,
+reflection requirements and research scoring have not changed.
+
+Initial GET reads allow up to 60 seconds for backend startup, with one bounded
+15-second retry for network/timeouts or HTTP 502/503/504 responses. Cancellation
+does not retry. Gateway HTML becomes an actionable service message rather than
+an unreadable-JSON error. POST mutations, execution starts and AI calls are
+never automatically retried for transport/service failures; an uncertain save
+may already have reached the server. Existing one-time 401 token refresh remains.
+
+Keep the initial feedback separate from follow-up observations and record the
+deployed frontend commit for each collection period. This UI revision does not
+demonstrate improved completion or learning. Do not silently pool observations
+from before and after the change or relabel existing consented records.
 
 The six workload dimensions use a raw, unweighted NASA-TLX mean (higher = more
 load, including worse perceived performance). The 10 project-authored usability

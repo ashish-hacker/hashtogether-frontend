@@ -8,33 +8,45 @@ export class ApiError extends Error {
 }
 
 export function createApiClient(baseUrl, user, fetchImpl = fetch) {
-  async function request(path, { signal, body } = {}, refresh = false) {
+  async function request(path, { signal, body } = {}, refresh = false, retried = false) {
+    signal?.throwIfAborted();
+    const retryRead = !body && !retried;
     let token;
     try {
       token = await user.getIdToken(refresh);
     } catch {
       throw new ApiError('AUTH_UNAVAILABLE', 'Your session could not be refreshed. Sign out and sign in again.');
     }
+    signal?.throwIfAborted();
     let response;
     try {
       response = await fetchImpl(`${baseUrl}${path}`, {
         method: body ? 'POST' : 'GET',
         headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
         ...(body ? { body: JSON.stringify(body) } : {}),
-        signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000),
+        signal: AbortSignal.any([...(signal ? [signal] : []), AbortSignal.timeout(!body && !retried ? 60000 : 15000)]),
       });
     } catch (error) {
       if (signal?.aborted) throw error;
-      throw new ApiError('NETWORK_ERROR', 'The API could not be reached. Check your connection or wait for the backend to start.');
+      if (retryRead) return request(path, { signal, body }, refresh, true);
+      throw new ApiError('NETWORK_ERROR', body
+        ? 'The API response could not be confirmed. Your request may already have been saved. Check the current status before trying again.'
+        : 'The API could not be reached after retrying. Check your connection, then retry loading. The backend may still be starting.');
     }
-    if (response.status === 401 && !refresh) return request(path, { signal, body }, true);
+    if (response.status === 401 && !refresh) return request(path, { signal, body }, true, retried);
+    const unavailable = [502, 503, 504].includes(response.status);
+    if (unavailable && retryRead) return request(path, { signal, body }, refresh, true);
+    const unavailableMessage = `The backend is temporarily unavailable (HTTP ${response.status}). Wait a moment, then retry loading. If this continues, contact the study researcher.`;
     let data;
     try {
       data = await response.json();
     } catch {
+      if (signal?.aborted) signal.throwIfAborted();
+      if (unavailable) throw new ApiError('SERVICE_UNAVAILABLE', unavailableMessage);
       throw new ApiError('INVALID_RESPONSE', 'The API returned an unreadable response.');
     }
-    if (!response.ok) throw new ApiError(data.error?.code ?? 'API_ERROR', data.error?.message ?? `The request failed (HTTP ${response.status}).`);
+    if (!response.ok) throw new ApiError(data?.error?.code ?? (unavailable ? 'SERVICE_UNAVAILABLE' : 'API_ERROR'),
+      data?.error?.message ?? (unavailable ? unavailableMessage : `The request failed (HTTP ${response.status}).`));
     return data;
   }
   return {

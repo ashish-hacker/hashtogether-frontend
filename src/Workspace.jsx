@@ -1,4 +1,4 @@
-import { Component, lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { pollAttempt } from './runner.js';
 import Results from './Results.jsx';
 import LearningPanel from './LearningPanel.jsx';
@@ -31,6 +31,10 @@ export default function Workspace({ problem, api, onBack, theme = 'light', roomN
   const tooLong = source.length > 20000;
   const supportEnabled = studyCondition !== 'plain';
   const planReady = !supportEnabled || (learning?.plan && learning?.restatement);
+  const learningSaved = useCallback((record) => {
+    setLearning(record);
+    if (!record?.plan || !record?.restatement) setEditorReady(false);
+  }, []);
 
   useEffect(() => () => controller.current?.abort(), []);
   useEffect(() => { if (attempt) onAttempt?.(attempt); }, [attempt, onAttempt]);
@@ -68,6 +72,14 @@ export default function Workspace({ problem, api, onBack, theme = 'light', roomN
           <p className="eyebrow">Problem {problem.order} / {problem.difficulty}</p>
           <h1>{problem.title}</h1>
           <p className="objective">{problem.objective}</p>
+          <details className="concept-guide">
+            <summary>Python terms and prerequisites</summary>
+            <p>This course assumes you can write Python variables, loops and functions. It is not a first programming course.</p>
+            <dl>
+              <dt>Index</dt><dd>A position in a list or string, counting from zero. In <code>[8, 4, 9]</code>, the value <code>4</code> is at index <code>1</code>.</dd>
+              <dt>Input and output</dt><dd>Input is the data given to your function; output is the value it returns. Keep the starter&apos;s JSON reading and writing code unchanged.</dd>
+            </dl>
+          </details>
           <h2>Understand</h2>
           <p>{problem.statement}</p>
           <h3>Input</h3><p>{problem.inputFormat}</p>
@@ -85,8 +97,9 @@ export default function Workspace({ problem, api, onBack, theme = 'light', roomN
           ))}
         </section>
         <div className="coding-panel">
-          {supportEnabled ? <LearningPanel problem={problem} api={api} attempt={attempt} onSaved={setLearning} /> :
+          {supportEnabled ? <LearningPanel problem={problem} api={api} attempt={attempt} onSaved={learningSaved} /> :
             <section className="card"><h2>{studyCondition === 'transfer' ? 'Hint-free transfer' : 'Plain-editor task'}</h2><p>No planning prompts, authored hints or reflection support in this condition. Work independently; external assistance is not monitored and must be reported in the task survey.</p></section>}
+          {planReady && <>
           <AiFeedback api={api} problem={problem} learning={learning} source={source} studyCondition={studyCondition} />
           <section className="card editor-card">
             <div className="panel-heading">
@@ -126,12 +139,13 @@ export default function Workspace({ problem, api, onBack, theme = 'light', roomN
             </div>
             {tooLong && <p className="error" role="alert">Code must be at most 20,000 characters.</p>}
           </section>
-          <section className="card results-panel">
+          </>}
+          {(planReady || attempt) && <section className="card results-panel">
             <h2>Test feedback</h2>
             {error && <p className="error" role="alert">{error}</p>}
             {pending && !busy && <button onClick={() => execute(attempt.mode, true)}>Check status</button>}
             <Results attempt={attempt} />
-          </section>
+          </section>}
         </div>
       </div>
     </main>
